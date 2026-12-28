@@ -1,0 +1,31 @@
+WaveTune
+Copyright (C) 2026 Aditya Verma
+
+WaveTune is free software, licensed under the GNU General Public License,
+version 3 (see LICENSE). It is an independent native Android port inspired by
+ByTune and carries its own name, package ID (com.wavetune.app), and logo.
+
+
+Upstream & third-party notices
+------------------------------
+
+ByTune (desktop music player), GNU General Public License, version 3
+  Copyright (C) 2026 Rishiteja Thabeti
+  https://github.com/rishiteja21/ByTune
+  The GPL covers the code, not the ByTune name or logo: forks and ports must
+  use their own name and logo.
+  WaveTune adapts ByTune's architecture, design system, recommendation engine,
+  Explore vinyl-sleeve aesthetic, synced lyrics motion model, playlist import
+  flows, and Rooms protocol concept natively for Android (Kotlin / Jetpack
+  Compose / Media3).
+
+BitChord (Android music player), GNU General Public License, version 3
+  Copyright the BitChord authors.
+  Referenced via ByTune for the YouTube Music response parser, search filters,
+  lyrics pipeline, Canvas lookup, local-music filtering, play counting, and
+  lyric loading phrases.
+
+ZCode desktop app, Apache License, Version 2.0
+  (http://www.apache.org/licenses/LICENSE-2.0)
+  Copyright ZCode.
+  Referenced via ByTune for the startup loader motion concept.
