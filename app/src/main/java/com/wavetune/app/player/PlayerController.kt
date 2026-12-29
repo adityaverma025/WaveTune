@@ -14,6 +14,7 @@ import com.wavetune.app.data.network.RoomsClient
 import com.wavetune.app.data.network.StreamResolver
 import com.wavetune.app.data.network.YtmClient
 import com.wavetune.app.data.store.AppStore
+import com.wavetune.app.widget.WaveTuneWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -196,6 +197,7 @@ class PlayerController(
                 errorMessage = null,
             )
         }
+        WaveTuneWidgetProvider.updateAll(context, track.title, track.artist, true, track.artwork)
         consecutiveErrors = 0
         accumulatedSec = 0f
         recordedForTrackId = null
@@ -538,6 +540,7 @@ class PlayerController(
                         }
                     }
                     _positionMs.value = pos
+                    val prevPlaying = _state.value.isPlaying
                     _state.update { s ->
                         if (s.isPlaying == playing && s.isBuffering == buf && s.eqStatus == eqInfo && (dur <= 0 || s.durationMs == dur)) {
                             s
@@ -548,6 +551,11 @@ class PlayerController(
                                 durationMs = if (dur > 0) dur else s.durationMs,
                                 eqStatus = eqInfo,
                             )
+                        }
+                    }
+                    if (prevPlaying != playing) {
+                        _state.value.currentTrack?.let { t ->
+                            WaveTuneWidgetProvider.updateAll(context, t.title, t.artist, playing, t.artwork)
                         }
                     }
                     delay(if (playing) 80L else 320L)
