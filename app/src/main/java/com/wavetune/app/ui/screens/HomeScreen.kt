@@ -82,6 +82,7 @@ fun HomeScreen(
     history: List<ListenEntry>,
     currentTrack: Track?,
     isPlaying: Boolean,
+    updateAvailable: Boolean = false,
     onPlayTrack: (Track, List<Track>?) -> Unit,
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (String) -> Unit,
@@ -160,13 +161,24 @@ fun HomeScreen(
                             size = 36.dp,
                             iconSize = 18.dp,
                         )
-                        GlassIconButton(
-                            icon = WaveIcons.Settings,
-                            contentDescription = "Settings",
-                            onClick = onOpenSettings,
-                            size = 36.dp,
-                            iconSize = 18.dp,
-                        )
+                        Box {
+                            GlassIconButton(
+                                icon = WaveIcons.Settings,
+                                contentDescription = "Settings",
+                                onClick = onOpenSettings,
+                                size = 36.dp,
+                                iconSize = 18.dp,
+                            )
+                            if (updateAvailable) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFFF3B30)),
+                                )
+                            }
+                        }
                     }
                 }
 

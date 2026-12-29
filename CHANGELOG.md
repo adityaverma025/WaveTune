@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.1 — 2026-12-29
+
+### Added
+- **Private release signing key** (replaces the v0.5.0 debug key — users upgrading from v0.5.0 must export a backup, uninstall v0.5.0, then install v0.5.1 and import the backup).
+- **In-app GitHub update checker** (`AppUpdater`): checks the latest release on GitHub, shows a red notification dot on the Settings icon in Home & Library when an update is available, downloads the APK directly with progress, opens Android's installer, and links to **What's new**.
+- **Import JSON backup** button next to **Export JSON** in Settings so exported backups (listening history, liked songs, playlists, and settings) can be restored right inside the app.
+- Added `REQUEST_INSTALL_PACKAGES` permission and `updates/` `FileProvider` cache path for in-app APK installation.
+
 ## v0.5.0 — 2026-12-28
 
 ### Added
