@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
@@ -498,7 +500,13 @@ fun SearchScreen(
                     }
                 }
             } else if (submittedQuery.isBlank()) {
-                // DEFAULT FUSED EXPLORE CANVAS (ByTune's exact grooved vinyl + tilted cover sleeves!)
+                // DEFAULT FUSED EXPLORE CANVAS (responsive 2 / 3 / 4 columns for phones & tablets!)
+                val screenWidthDp = LocalConfiguration.current.screenWidthDp
+                val columns = when {
+                    screenWidthDp >= 840 -> 4
+                    screenWidthDp >= 600 -> 3
+                    else -> 2
+                }
                 groupedMoods.forEach { (heading, list) ->
                     item(key = "hdr_$heading") {
                         Row(
@@ -510,21 +518,23 @@ fun SearchScreen(
                             Text("${list.size}", fontSize = 13.sp, color = WaveColors.InkFaint, modifier = Modifier.padding(bottom = 2.dp))
                         }
                     }
-                    val pairs = list.chunked(2)
-                    items(pairs.size, key = { idx -> "vrow_${heading}_$idx" }) { idx ->
-                        val pair = pairs[idx]
+                    val rows = list.chunked(columns)
+                    items(rows.size, key = { idx -> "vrow_${heading}_$idx" }) { idx ->
+                        val rowItems = rows[idx]
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            pair.forEach { entry ->
+                            rowItems.forEach { entry ->
                                 VinylMoodCard(
                                     entry = entry,
                                     onClick = { selectedMood = entry },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            repeat((columns - rowItems.size).coerceAtLeast(0)) {
+                                Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
                 }
@@ -620,7 +630,7 @@ private fun VinylMoodCard(
     val nearBlack = Color(0xFF0A0A0D)
     val shape = RoundedCornerShape(14.dp)
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .aspectRatio(1.42f)
             .clip(shape)
@@ -628,6 +638,11 @@ private fun VinylMoodCard(
             .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
             .clickable(onClick = onClick),
     ) {
+        val sleeveSize = (maxHeight * 0.64f).coerceIn(70.dp, 132.dp)
+        val discSize = sleeveSize * 0.96f
+        val labelSize = discSize * 0.34f
+        val spindleSize = (discSize * 0.068f).coerceAtLeast(5.dp)
+
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(listOf(baseColor.copy(alpha = 0.55f), Color.Transparent), Offset.Zero, size.width * 1.15f),
@@ -636,9 +651,9 @@ private fun VinylMoodCard(
             )
         }
 
-        Box(modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 14.dp).size(92.dp)) {
+        Box(modifier = Modifier.align(Alignment.BottomEnd).offset(x = sleeveSize * 0.10f, y = sleeveSize * 0.16f).size(sleeveSize * 1.18f)) {
             Box(
-                modifier = Modifier.align(Alignment.BottomStart).offset(x = (-30).dp, y = 2.dp).size(76.dp).shadow(10.dp, CircleShape).clip(CircleShape).background(Color(0xFF101012)),
+                modifier = Modifier.align(Alignment.BottomStart).offset(x = -(discSize * 0.38f), y = 2.dp).size(discSize).shadow(10.dp, CircleShape).clip(CircleShape).background(Color(0xFF101012)),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -649,16 +664,16 @@ private fun VinylMoodCard(
                 }
                 val labelUrl = covers.getOrNull(1) ?: covers.firstOrNull()
                 if (!labelUrl.isNullOrBlank()) {
-                    AsyncImage(ArtworkUrls.upgrade(labelUrl, 128), null, contentScale = ContentScale.Crop, modifier = Modifier.size(26.dp).clip(CircleShape).border(1.dp, Color.Black, CircleShape))
+                    AsyncImage(ArtworkUrls.upgrade(labelUrl, 128), null, contentScale = ContentScale.Crop, modifier = Modifier.size(labelSize).clip(CircleShape).border(1.dp, Color.Black, CircleShape))
                 } else {
-                    Box(Modifier.size(24.dp).clip(CircleShape).background(baseColor.copy(alpha = 0.75f)))
+                    Box(Modifier.size(labelSize * 0.92f).clip(CircleShape).background(baseColor.copy(alpha = 0.75f)))
                 }
-                Box(Modifier.size(5.dp).clip(CircleShape).background(Color.Black))
+                Box(Modifier.size(spindleSize).clip(CircleShape).background(Color.Black))
             }
 
             val sleeveUrl = covers.firstOrNull()
             Box(
-                modifier = Modifier.align(Alignment.BottomEnd).size(78.dp).graphicsLayer { rotationZ = 4.5f }.shadow(14.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(baseColor.copy(alpha = 0.35f)).border(0.75.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp)),
+                modifier = Modifier.align(Alignment.BottomEnd).size(sleeveSize).graphicsLayer { rotationZ = 4.5f }.shadow(14.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(baseColor.copy(alpha = 0.35f)).border(0.75.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp)),
             ) {
                 if (!sleeveUrl.isNullOrBlank()) {
                     AsyncImage(ArtworkUrls.upgrade(sleeveUrl, 256), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

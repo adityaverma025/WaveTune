@@ -429,14 +429,12 @@ fun NowPlayingSheet(
 
                 Spacer(Modifier.height(20.dp))
 
-                // Apple Music–inspired glassy bottom utility dock: AutoPlay · Lyrics pill · Queue
+                // Apple Music–inspired glassy bottom utility dock: Lyrics pill · Queue
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GlassIconButton(WaveIcons.Infinity, "AutoPlay", onToggleAutoplay, active = autoplayEnabled, size = 42.dp, iconSize = 20.dp)
-
                     Row(
                         modifier = Modifier
                             .height(40.dp)
@@ -444,7 +442,7 @@ fun NowPlayingSheet(
                             .background(if (showLyrics) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.10f))
                             .border(0.5.dp, Color.White.copy(alpha = if (showLyrics) 0.36f else 0.14f), RoundedCornerShape(WaveRadii.Pill))
                             .clickable { showLyrics = !showLyrics }
-                            .padding(horizontal = 18.dp),
+                            .padding(horizontal = 22.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -452,7 +450,7 @@ fun NowPlayingSheet(
                         Text("Lyrics", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                     }
 
-                    GlassIconButton(WaveIcons.Queue, "Queue", onOpenQueue, size = 42.dp, iconSize = 20.dp)
+                    GlassIconButton(WaveIcons.Queue, "Queue", onOpenQueue, size = 40.dp, iconSize = 19.dp)
                 }
             }
         }
