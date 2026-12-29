@@ -226,7 +226,14 @@ fun SearchScreen(
                 GlassIconButton(WaveIcons.Back, "Back", { selectedMood = null }, size = 38.dp)
                 Text(active.title, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = WaveColors.InkHi)
             }
-            LazyColumn(
+            val screenWidthDp = LocalConfiguration.current.screenWidthDp
+        val columns = when {
+            screenWidthDp >= 840 -> 4
+            screenWidthDp >= 600 -> 3
+            else -> 2
+        }
+
+        LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(top = 6.dp, bottom = 186.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -382,6 +389,13 @@ fun SearchScreen(
             }
         }
 
+        val screenWidthDp = LocalConfiguration.current.screenWidthDp
+        val columns = when {
+            screenWidthDp >= 840 -> 4
+            screenWidthDp >= 600 -> 3
+            else -> 2
+        }
+
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 186.dp),
@@ -501,12 +515,6 @@ fun SearchScreen(
                 }
             } else if (submittedQuery.isBlank()) {
                 // DEFAULT FUSED EXPLORE CANVAS (responsive 2 / 3 / 4 columns for phones & tablets!)
-                val screenWidthDp = LocalConfiguration.current.screenWidthDp
-                val columns = when {
-                    screenWidthDp >= 840 -> 4
-                    screenWidthDp >= 600 -> 3
-                    else -> 2
-                }
                 groupedMoods.forEach { (heading, list) ->
                     item(key = "hdr_$heading") {
                         Row(
