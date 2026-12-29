@@ -1,6 +1,9 @@
 package com.wavetune.app.ui.screens
 
 import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,15 +22,18 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,10 +43,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wavetune.app.BuildConfig
 import com.wavetune.app.data.model.AppSettings
 import com.wavetune.app.data.model.EqConstants
 import com.wavetune.app.data.model.LoudnessLevel
 import com.wavetune.app.data.model.StreamQuality
+import com.wavetune.app.data.network.AppUpdater
+import kotlinx.coroutines.launch
 import com.wavetune.app.ui.components.FilterPill
 import com.wavetune.app.ui.components.GlassIconButton
 import com.wavetune.app.ui.components.SegmentedControl
@@ -57,10 +66,30 @@ fun SettingsScreen(
     eqStatus: String,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onExportBackup: () -> String,
+    onImportBackup: (String) -> Boolean = { false },
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val updateInfo by AppUpdater.availableUpdate.collectAsState()
+    val downloadProgress by AppUpdater.downloadProgress.collectAsState()
+    val updateStatus by AppUpdater.statusMessage.collectAsState()
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val raw = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()
+            backupStatus = if (!raw.isNullOrBlank() && onImportBackup(raw)) {
+                "Backup restored (history, likes, playlists & settings)"
+            } else {
+                "Couldn't read backup JSON file"
+            }
+        }
+    }
+
     var roomsUrl by remember(settings.roomsServerUrl) { mutableStateOf(settings.roomsServerUrl) }
     var roomsKey by remember(settings.roomsAnonKey) { mutableStateOf(settings.roomsAnonKey) }
     val crashFile = remember { java.io.File(context.cacheDir, "last_crash.txt") }
@@ -87,6 +116,77 @@ fun SettingsScreen(
             contentPadding = PaddingValues(top = 14.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
+
+        item {
+            SettingsGroup("UPDATES") {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = updateInfo?.let { "Update available: v${it.version}" } ?: "WaveTune v${BuildConfig.VERSION_NAME}",
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (updateInfo != null) Color(0xFFFF6961) else WaveColors.InkHi,
+                            )
+                            Text(
+                                text = updateStatus ?: if (updateInfo != null) "Tap below to download & install" else "Check GitHub for newer releases",
+                                fontSize = 12.sp,
+                                color = WaveColors.InkDim,
+                            )
+                        }
+                    }
+                    downloadProgress?.let { p ->
+                        LinearProgressIndicator(
+                            progress = { p },
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                            color = Color.White,
+                            trackColor = Color.White.copy(alpha = 0.16f),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val info = updateInfo
+                        if (info != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(WaveRadii.Pill))
+                                    .background(WaveColors.Primary)
+                                    .clickable(enabled = downloadProgress == null) {
+                                        scope.launch { AppUpdater.downloadAndInstall(context, info) }
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                            ) {
+                                Text("Download & install", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = WaveColors.OnPrimary)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(WaveRadii.Pill))
+                                    .background(WaveColors.Elevated)
+                                    .clickable {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl)))
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                            ) {
+                                Text("What's new", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = WaveColors.InkHi)
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(WaveRadii.Pill))
+                                    .background(WaveColors.Elevated)
+                                    .clickable { scope.launch { AppUpdater.checkForUpdates(manual = true) } }
+                                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                            ) {
+                                Text("Check for updates", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = WaveColors.InkHi)
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         item {
             SettingsGroup("AUDIO QUALITY") {
@@ -243,10 +343,22 @@ fun SettingsScreen(
                                     }
                                     context.startActivity(Intent.createChooser(intent, "Export WaveTune backup"))
                                 }
-                                .padding(horizontal = 16.dp, vertical = 9.dp),
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
                         ) {
-                            Text("Export JSON backup", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = WaveColors.InkHi)
+                            Text("Export JSON", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = WaveColors.InkHi)
                         }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(WaveRadii.Pill))
+                                .background(WaveColors.Elevated)
+                                .clickable { importLauncher.launch("*/*") }
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                        ) {
+                            Text("Import JSON", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = WaveColors.InkHi)
+                        }
+                    }
+                    backupStatus?.let { msg ->
+                        Text(msg, fontSize = 12.sp, color = Color(0xFF34D399))
                     }
                     Text(
                         "Google Drive appDataFolder sync requires an Android OAuth 2.0 Client ID registered for com.wavetune.app in Google Cloud Console; local JSON backup export works right now.",
@@ -290,7 +402,7 @@ fun SettingsScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text("WaveTune 0.5.0", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = WaveColors.InkDim)
+                Text("WaveTune ${BuildConfig.VERSION_NAME}", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = WaveColors.InkDim)
             }
         }
     }

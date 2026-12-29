@@ -37,6 +37,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.wavetune.app.data.model.DownloadStatus
 import com.wavetune.app.data.model.Track
+import com.wavetune.app.data.network.AppUpdater
 import com.wavetune.app.data.network.RoomsClient
 import com.wavetune.app.data.network.YtmClient
 import com.wavetune.app.data.store.AppStore
@@ -95,6 +96,7 @@ fun WaveTuneRoot(
     val roomStatus by rooms.status.collectAsState()
     val playback by player.state.collectAsState()
     val positionMs by player.positionMs.collectAsState()
+    val availableUpdate by AppUpdater.availableUpdate.collectAsState()
 
     val hazeState = rememberHazeState()
     var showIntro by remember { mutableStateOf(true) }
@@ -106,6 +108,7 @@ fun WaveTuneRoot(
 
     // Warm up YouTube Music moods & covers in the background so Search's vinyl canvas opens instant!
     LaunchedEffect(Unit) {
+        runCatching { AppUpdater.checkForUpdates(manual = false) }
         runCatching { YtmClient.getExploreMoods() }
     }
 
@@ -150,6 +153,7 @@ fun WaveTuneRoot(
                         history = history,
                         currentTrack = playback.currentTrack,
                         isPlaying = playback.isPlaying,
+                        updateAvailable = availableUpdate != null,
                         onPlayTrack = { t, q -> player.playTrack(t, q) },
                         onOpenAlbum = { id -> navController.navigate("album/${enc(id)}") },
                         onOpenArtist = { id -> navController.navigate("artist/${enc(id)}") },
@@ -185,6 +189,7 @@ fun WaveTuneRoot(
                         playlists = playlists,
                         recents = recents,
                         downloadCount = savedCount,
+                        updateAvailable = availableUpdate != null,
                         onOpenLiked = { navController.navigate("liked") },
                         onOpenDownloads = { navController.navigate("downloads") },
                         onOpenLocalMusic = { navController.navigate("local_music") },
@@ -323,6 +328,7 @@ fun WaveTuneRoot(
                         eqStatus = playback.eqStatus,
                         onUpdate = store::updateSettings,
                         onExportBackup = store::exportBackupJson,
+                        onImportBackup = store::importBackupJson,
                         onBack = { navController.popBackStack() },
                     )
                 }

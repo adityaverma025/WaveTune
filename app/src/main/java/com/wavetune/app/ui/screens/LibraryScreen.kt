@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -51,6 +52,7 @@ fun LibraryScreen(
     playlists: List<UserPlaylist>,
     recents: List<Track>,
     downloadCount: Int,
+    updateAvailable: Boolean = false,
     onOpenLiked: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenLocalMusic: () -> Unit,
@@ -109,7 +111,18 @@ fun LibraryScreen(
                 Text("Your Library", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.9).sp, color = WaveColors.InkHi)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GlassIconButton(WaveIcons.Plus, "New playlist", { showCreate = true }, size = 38.dp, iconSize = 19.dp)
-                    GlassIconButton(WaveIcons.Settings, "Settings", onOpenSettings, size = 38.dp, iconSize = 19.dp)
+                    Box {
+                        GlassIconButton(WaveIcons.Settings, "Settings", onOpenSettings, size = 38.dp, iconSize = 19.dp)
+                        if (updateAvailable) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFFF3B30)),
+                            )
+                        }
+                    }
                 }
             }
         }
