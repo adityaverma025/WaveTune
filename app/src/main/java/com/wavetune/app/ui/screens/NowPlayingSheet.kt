@@ -101,11 +101,21 @@ fun NowPlayingSheet(
     onToggleAutoplay: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenMore: () -> Unit,
+    onOpenAlbum: ((String?) -> Unit)? = null,
+    onOpenArtist: ((String, Boolean) -> Unit)? = null, // (idOrName, isId)
     modifier: Modifier = Modifier,
 ) {
     val track = state.currentTrack ?: return
     val settings = LocalAppSettings.current
     var showLyrics by remember { mutableStateOf(false) }
+    var showArtistPicker by remember { mutableStateOf(false) }
+    val splitArtists = remember(track.artist) {
+        track.artist
+            .split(Regex("\\s*(?:,|&|;|\\bfeat\\.?\\b|\\bft\\.?\\b|\\bx\\b)\\s*", RegexOption.IGNORE_CASE))
+            .map { it.trim() }
+            .filter { it.isNotBlank() && !it.equals("unknown artist", true) }
+            .distinct()
+    }
     var dragY by remember { mutableFloatStateOf(0f) }
     val animatedDragY by animateFloatAsState(
         targetValue = dragY,
@@ -262,12 +272,35 @@ fun NowPlayingSheet(
                 // Title + Artist + Heart
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(enabled = onOpenAlbum != null) { onOpenAlbum?.invoke(track.albumId) },
+                        ) {
                             if (track.explicit) ExplicitBadge()
                             Text(track.title, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Spacer(Modifier.height(2.dp))
-                        Text(track.artist, fontSize = 15.sp, color = WaveColors.InkFaint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            track.artist,
+                            fontSize = 15.sp,
+                            color = WaveColors.InkFaint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(enabled = onOpenArtist != null && splitArtists.isNotEmpty()) {
+                                    if (splitArtists.size > 1) {
+                                        showArtistPicker = true
+                                    } else if (!track.artistId.isNullOrBlank()) {
+                                        onOpenArtist?.invoke(track.artistId, true)
+                                    } else {
+                                        onOpenArtist?.invoke(splitArtists.first(), false)
+                                    }
+                                },
+                        )
                     }
                     Spacer(Modifier.width(12.dp))
                     GlassIconButton(
@@ -420,6 +453,52 @@ fun NowPlayingSheet(
                     }
 
                     GlassIconButton(WaveIcons.Queue, "Queue", onOpenQueue, size = 42.dp, iconSize = 20.dp)
+                }
+            }
+        }
+
+        // Apple Music–style multi-artist picker when tapping an artist line with multiple credits
+        if (showArtistPicker && splitArtists.size > 1) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clickable { showArtistPicker = false },
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                        .background(Color(0xF51A1A1F))
+                        .border(0.75.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                        .padding(horizontal = 20.dp, vertical = 20.dp)
+                        .clickable(enabled = false) {},
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("Artists", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, modifier = Modifier.padding(bottom = 6.dp))
+                    splitArtists.forEachIndexed { idx, artistName ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    showArtistPicker = false
+                                    if (idx == 0 && !track.artistId.isNullOrBlank()) {
+                                        onOpenArtist?.invoke(track.artistId, true)
+                                    } else {
+                                        onOpenArtist?.invoke(artistName, false)
+                                    }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(artistName, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Icon(WaveIcons.ChevronRight, null, tint = WaveColors.InkFaint, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
                 }
             }
         }
