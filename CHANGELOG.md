@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.6.0 — 2026-12-29
+
+### Added
+- **Live Offline Banner**: detects loss of connectivity and prompts with **Downloads** and **Local Music** shortcuts (auto-hides when back online).
+- **Now Playing Album & Multi-Artist links**: tap the song title to open its album; tap the artist name to open the artist page or choose from an Apple Music–style multi-artist sheet.
+- **Home-screen Widget** (`WaveTuneWidgetProvider`): Spotify / Apple Music–style dark rounded 4×1 resizable widget with album art, title, artist, and Prev / Play-Pause / Next controls.
+- **Tablet-responsive Search & Explore**: vinyl mood/genre grid scales cleanly to 3 columns (`≥600.dp`) and 4 columns (`≥840.dp`) with proportional vinyl discs and cover sleeves.
+- **Queue language consistency**: AutoPlay radio ranks matching-language tracks first (Unicode script + South Asian / English cues) so English queues stay English and Hindi/Indic queues stay Hindi/Indic.
+
+### Changed
+- Removed the unused bottom-left infinity button from the Now Playing utility dock for a cleaner **Lyrics pill + Queue** layout.
+
 ## v0.5.1 — 2026-12-29
 
 ### Added
