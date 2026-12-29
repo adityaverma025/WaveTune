@@ -505,13 +505,52 @@ class PlayerController(
         radioJob?.cancel()
         radioJob = scope.launch {
             val existingIds = (_state.value.queue.map { it.id } + track.id).toSet()
-            val radio = runCatching { YtmClient.getRadioTracks(track.id) }.getOrDefault(emptyList())
+            val seedLang = detectTrackLangBucket(track)
+            val rawRadio = runCatching { YtmClient.getRadioTracks(track.id) }.getOrDefault(emptyList())
                 .filterNot { it.id in existingIds }
-                .take(25)
+            // Keep AutoPlay queue consistent with the current song's language/vibe without breaking recommendations
+            val matching = rawRadio.filter { detectTrackLangBucket(it) == seedLang }
+            val ordered = if (matching.size >= 5) {
+                matching + rawRadio.filterNot { it in matching }
+            } else {
+                matching + rawRadio.filterNot { it in matching }
+            }
+            val radio = ordered.take(25)
             if (radio.isNotEmpty() && _state.value.currentTrack?.id == track.id) {
                 _state.update { it.copy(autoplayQueue = radio) }
             }
         }
+    }
+
+    private fun detectTrackLangBucket(track: Track): String {
+        val text = "${track.title} ${track.artist} ${track.album.orEmpty()}"
+        // Check non-Latin Unicode scripts first
+        for (ch in text) {
+            when (Character.UnicodeBlock.of(ch)) {
+                Character.UnicodeBlock.DEVANAGARI -> return "hi"
+                Character.UnicodeBlock.GURMUKHI -> return "pa"
+                Character.UnicodeBlock.TAMIL -> return "ta"
+                Character.UnicodeBlock.TELUGU -> return "te"
+                Character.UnicodeBlock.KANNADA -> return "kn"
+                Character.UnicodeBlock.MALAYALAM -> return "ml"
+                Character.UnicodeBlock.BENGALI -> return "bn"
+                Character.UnicodeBlock.ARABIC -> return "ar"
+                Character.UnicodeBlock.HANGUL_SYLLABLES -> return "ko"
+                Character.UnicodeBlock.HIRAGANA, Character.UnicodeBlock.KATAKANA -> return "ja"
+                else -> Unit
+            }
+        }
+        val lower = text.lowercase()
+        val southAsianTokens = listOf(
+            "tum", "dil", "pyaar", "pyar", "ishq", "tera", "mera", "teri", "meri",
+            "hum ", "nahi", "kuch", "kyun", "yaad", "jaan", "zindagi", "mohabbat",
+            "saiyaara", "awarapan", "arijit", "pritam", "shreya ghoshal", "vishal mishra",
+            "atif aslam", "jubin", "darshan raval", "sachin-jigar", "honey singh",
+            "diljit", "karan aujla", "ap dhillon", "badshah", "sidhu moose", "anuv jain",
+            "bollywood", "sanam", "sonu nigam", "kk ", "ar rahman", "shankar",
+            "tujh", "main ", "hothon", "awaargi", "lamha", "yaadein", "subah",
+        )
+        return if (southAsianTokens.any { lower.contains(it) }) "indic" else "en"
     }
 
     private fun startTicker() {
