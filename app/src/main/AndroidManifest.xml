@@ -52,5 +52,19 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <receiver
+            android:name=".widget.WaveTuneWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.wavetune.app.WIDGET_TOGGLE" />
+                <action android:name="com.wavetune.app.WIDGET_NEXT" />
+                <action android:name="com.wavetune.app.WIDGET_PREV" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wavetune_widget_info" />
+        </receiver>
     </application>
 </manifest>
