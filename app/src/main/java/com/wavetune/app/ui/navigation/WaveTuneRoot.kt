@@ -374,6 +374,26 @@ fun WaveTuneRoot(
                     onToggleAutoplay = { store.updateSettings { it.copy(autoplay = !it.autoplay) } },
                     onOpenQueue = { showQueue = true },
                     onOpenMore = { actionsTrack = playback.currentTrack },
+                    onOpenAlbum = { albumId ->
+                        showNowPlaying = false
+                        if (!albumId.isNullOrBlank()) {
+                            navController.navigate("album/${enc(albumId)}")
+                        } else {
+                            playback.currentTrack?.let { t ->
+                                pendingSearchQuery = "${t.title} ${t.artist}"
+                                openTab(NavTab.SEARCH)
+                            }
+                        }
+                    },
+                    onOpenArtist = { idOrName, isId ->
+                        showNowPlaying = false
+                        if (isId) {
+                            navController.navigate("artist/${enc(idOrName)}")
+                        } else {
+                            pendingSearchQuery = idOrName
+                            openTab(NavTab.SEARCH)
+                        }
+                    },
                 )
             }
 
