@@ -46,8 +46,10 @@ import com.wavetune.app.player.PlayerController
 import com.wavetune.app.ui.components.FloatingBottomChrome
 import com.wavetune.app.ui.components.LaunchIntro
 import com.wavetune.app.ui.components.NavTab
+import com.wavetune.app.ui.components.OfflineBanner
 import com.wavetune.app.ui.components.QueueSheet
 import com.wavetune.app.ui.components.SongActionsSheet
+import com.wavetune.app.ui.components.rememberIsOnline
 import com.wavetune.app.ui.screens.AlbumScreen
 import com.wavetune.app.ui.screens.ArtistScreen
 import com.wavetune.app.ui.screens.CollectionDetailScreen
@@ -105,6 +107,8 @@ fun WaveTuneRoot(
     var actionsTrack by remember { mutableStateOf<Track?>(null) }
     var pendingSearchQuery by remember { mutableStateOf<String?>(null) }
     var searchFocusSignal by remember { mutableStateOf(0) }
+    val isOnline = rememberIsOnline()
+    var offlineBannerDismissed by remember(isOnline) { mutableStateOf(false) }
 
     // Warm up YouTube Music moods & covers in the background so Search's vinyl canvas opens instant!
     LaunchedEffect(Unit) {
@@ -372,6 +376,14 @@ fun WaveTuneRoot(
                     onOpenMore = { actionsTrack = playback.currentTrack },
                 )
             }
+
+            OfflineBanner(
+                visible = !isOnline && !offlineBannerDismissed && currentRoute !in listOf("downloads", "local_music") && !showNowPlaying,
+                onOpenDownloads = { offlineBannerDismissed = true; navController.navigate("downloads") },
+                onOpenLocalMusic = { offlineBannerDismissed = true; navController.navigate("local_music") },
+                onDismiss = { offlineBannerDismissed = true },
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
 
             AnimatedVisibility(
                 visible = playback.toastMessage != null,
